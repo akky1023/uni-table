@@ -49,7 +49,8 @@ void main() {
             'notificationLaunchedApp': launchResponse != null,
             if (launchResponse != null)
               'notificationResponse': {
-                'notificationResponseType': 1,
+                'notificationResponseType':
+                    launchResponse!.notificationResponseType.index,
                 'actionId': launchResponse!.actionId,
                 'payload': launchResponse!.payload,
               },
@@ -116,7 +117,10 @@ void main() {
           notificationResponseType: NotificationResponseType.selectedNotificationAction,
           actionId: action['id'] as String,
           payload: args['payload'] as String));
-      expect(destinations, ['c1']);
+      service.handleResponse(NotificationResponse(
+          notificationResponseType: NotificationResponseType.selectedNotification,
+          payload: args['payload'] as String));
+      expect(destinations, ['c1', 'c1']);
     });
   }
 
@@ -140,16 +144,47 @@ void main() {
     expect(destinations, ['c1']);
   });
 
-  test('通知本文・古い通知・不正な通知から課題追加を誤起動しない', () {
+  test('終了中のアプリを課題確認通知の本体から起動しても対象の科目を受け取る', () async {
+    launchResponse = NotificationResponse(
+        notificationResponseType: NotificationResponseType.selectedNotification,
+        payload: NotificationService.taskPayload('c1'));
     final destinations = <String>[];
     final service = AndroidNotices()..onAddTask = destinations.add;
-    for (final payload in ['check:m1:2026-04-06', '[]', '{', '{}']) {
+    await service.initialize();
+    expect(destinations, ['c1']);
+  });
+
+  test('課題確認通知の本体を押しても課題追加を受け取る', () {
+    final destinations = <String>[];
+    final service = AndroidNotices()..onAddTask = destinations.add;
+    service.handleResponse(NotificationResponse(
+        notificationResponseType: NotificationResponseType.selectedNotification,
+        payload: NotificationService.taskPayload('c1')));
+    expect(destinations, ['c1']);
+  });
+
+  test('通常通知・古い通知・不正な通知・不明なアクションから課題追加を誤起動しない', () {
+    final destinations = <String>[];
+    final service = AndroidNotices()..onAddTask = destinations.add;
+    for (final payload in [
+      'class:m1:2026-04-06',
+      'task:t1:0',
+      'check:m1:2026-04-06',
+      '[]',
+      '{',
+      '{}',
+      null,
+    ]) {
       service.handleResponse(NotificationResponse(
           notificationResponseType: NotificationResponseType.selectedNotificationAction,
           actionId: NotificationService.addTaskAction, payload: payload));
+      service.handleResponse(NotificationResponse(
+          notificationResponseType: NotificationResponseType.selectedNotification,
+          payload: payload));
     }
     service.handleResponse(NotificationResponse(
-        notificationResponseType: NotificationResponseType.selectedNotification,
+        notificationResponseType: NotificationResponseType.selectedNotificationAction,
+        actionId: 'other_action',
         payload: NotificationService.taskPayload('c1')));
     expect(destinations, isEmpty);
   });

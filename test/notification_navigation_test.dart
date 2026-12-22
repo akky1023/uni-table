@@ -12,8 +12,9 @@ import 'package:unitable/ui/home.dart';
 import 'fixtures.dart';
 
 class LaunchNotices extends NotificationService {
-  LaunchNotices(this.coldStart);
+  LaunchNotices(this.coldStart, {this.tapBody = false});
   final bool coldStart;
+  final bool tapBody;
   String? testedCourse;
   Duration? testedDelay;
   @override
@@ -33,11 +34,20 @@ class LaunchNotices extends NotificationService {
       notificationResponseType: NotificationResponseType.selectedNotificationAction,
       actionId: NotificationService.addTaskAction,
       payload: NotificationService.taskPayload(courseId)));
+  void tapNotification(String courseId) => handleResponse(NotificationResponse(
+      notificationResponseType: NotificationResponseType.selectedNotification,
+      payload: NotificationService.taskPayload(courseId)));
   @override
   Future<void> initialize() async {
     if (initialized) return;
     initialized = true;
-    if (coldStart) pressAddTask('c1');
+    if (coldStart) {
+      if (tapBody) {
+        tapNotification('c1');
+      } else {
+        pressAddTask('c1');
+      }
+    }
   }
 }
 
@@ -69,28 +79,36 @@ void main() {
       home: Home(storage: storage, notificationService: notices));
 
   for (final cold in [true, false]) {
-    testWidgets('通知の課題追加で講義を自動入力して保存できる（終了中=$cold）', (tester) async {
-      final notices = LaunchNotices(cold);
-      await tester.pumpWidget(app(notices));
-      await tester.pumpAndSettle();
-      if (!cold) {
-        notices.pressAddTask('c1');
+    for (final tapBody in [false, true]) {
+      testWidgets(
+          '通知の${tapBody ? '本体タップ' : '課題追加'}で講義を自動入力して保存できる（終了中=$cold）',
+          (tester) async {
+        final notices = LaunchNotices(cold, tapBody: tapBody);
+        await tester.pumpWidget(app(notices));
         await tester.pumpAndSettle();
-      }
-      expect(find.text('課題を登録'), findsOneWidget);
-      final courseField = tester.widget<DropdownButtonFormField<String>>(
-          find.byType(DropdownButtonFormField<String>));
-      expect(courseField.initialValue, 'c1');
-      final title = find.byWidgetPredicate((w) => w is TextField &&
-          w.decoration?.labelText == '課題名');
-      await tester.enterText(title, '通知から追加した課題');
-      await tester.tap(find.text('保存'));
-      await tester.pumpAndSettle();
-      final saved = storage.database.data.rows('tasks').single;
-      expect(saved['title'], '通知から追加した課題');
-      expect(saved['course_id'], 'c1');
-      await tester.pumpWidget(const SizedBox());
-    });
+        if (!cold) {
+          if (tapBody) {
+            notices.tapNotification('c1');
+          } else {
+            notices.pressAddTask('c1');
+          }
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('課題を登録'), findsOneWidget);
+        final courseField = tester.widget<DropdownButtonFormField<String>>(
+            find.byType(DropdownButtonFormField<String>));
+        expect(courseField.initialValue, 'c1');
+        final title = find.byWidgetPredicate((w) => w is TextField &&
+            w.decoration?.labelText == '課題名');
+        await tester.enterText(title, '通知から追加した課題');
+        await tester.tap(find.text('保存'));
+        await tester.pumpAndSettle();
+        final saved = storage.database.data.rows('tasks').single;
+        expect(saved['title'], '通知から追加した課題');
+        expect(saved['course_id'], 'c1');
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
   }
 
   testWidgets('削除済みの講義の通知は案内を表示して追加画面を開かない', (tester) async {
