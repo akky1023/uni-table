@@ -62,9 +62,12 @@ class NotificationService {
       jsonEncode({'action': addTaskAction, 'courseId': courseId});
 
   void handleResponse(NotificationResponse response) {
+    final isNotificationTap = response.notificationResponseType ==
+        NotificationResponseType.selectedNotification;
     // Windows returns the button arguments in both payload and actionId.
-    if (response.actionId != addTaskAction &&
-        response.actionId != response.payload) {
+    final isAddTaskAction = response.actionId == addTaskAction ||
+        (response.actionId != null && response.actionId == response.payload);
+    if (!isNotificationTap && !isAddTaskAction) {
       return;
     }
     try {
