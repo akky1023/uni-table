@@ -2,6 +2,14 @@
 
 次のリリースからRelease Pleaseが自動更新します。
 
+## [1.4.0](https://github.com/akky1023/uni-table/compare/v1.3.0...v1.4.0) (2026-12-22)
+
+
+### 機能追加
+
+* open add task when tapping check notification body ([#25](https://github.com/akky1023/uni-table/issues/25)) ([1718baf](https://github.com/akky1023/uni-table/commit/1718baf8c8bef6818edd7627d08722026bff0eaa))
+* open add task when tapping check notification body ([#25](https://github.com/akky1023/uni-table/issues/25)) ([2e722a5](https://github.com/akky1023/uni-table/commit/2e722a5746222bc34c86484d670fa32259489deb))
+
 ## [1.3.0](https://github.com/akky1023/uni-table/compare/v1.2.0...v1.3.0) (2026-10-23)
 
 
