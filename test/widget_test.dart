@@ -98,6 +98,8 @@ void main() {
           scaffoldBackgroundColor: const Color(0xfffcfdfb)),
       home: Home(storage: storage, enableNativeNotifications: false, desktop: desktop));
   void populate() {
+    final today = dateOnly(DateTime.now());
+    final holiday = shiftDay(today, -30);
     storage.database.transaction(() {
       storage.database
           .put('terms', {'id': 'term', 'name': '後期', 'color': 0xff419c79});
@@ -106,12 +108,12 @@ void main() {
         'kind': 'teaching',
         'term_id': 'term',
         'name': '後期授業',
-        'start_date': '2026-09-01',
-        'end_date': '2027-01-31'
+        'start_date': dayKey(shiftDay(today, -60)),
+        'end_date': dayKey(shiftDay(today, 90))
       });
       storage.database.put('day_changes', {
-        'id': 'jp-holiday-2026-11-03',
-        'date': '2026-11-03',
+        'id': 'jp-holiday-${dayKey(holiday)}',
+        'date': dayKey(holiday),
         'cancelled': 1,
         'is_national': 1,
         'holiday_name': '文化の日'
@@ -120,8 +122,8 @@ void main() {
         'id': 'winter-break',
         'kind': 'holiday',
         'name': '冬季休業',
-        'start_date': '2026-12-26',
-        'end_date': '2027-01-08'
+        'start_date': dayKey(shiftDay(today, 30)),
+        'end_date': dayKey(shiftDay(today, 44))
       });
       final courses = [
         ['情報科学', 'A-201', '山田 太郎'],
